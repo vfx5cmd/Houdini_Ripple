@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Houdini | Procedural Artist Portfolio</title>
+    <style>
+        :root { --accent-color: #ff9d00; --bg-dark: #0a0a0a; }
+        body { margin: 0; background: var(--bg-dark); color: #eee; font-family: 'Fira Code', 'Courier New', monospace; overflow: hidden; }
+        
+        /* UI 装饰层：模拟 Houdini 节点网络界面 */
+        #interface {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.1);
+            background-image: 
+                radial-gradient(rgba(255,255,255,0.05) 1px, transparent 0);
+            background-size: 40px 40px;
+        }
+
+        .node-info {
+            position: absolute;
+            top: 30px; left: 30px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            border-left: 3px solid var(--accent-color);
+            pointer-events: auto;
+        }
+
+        h1 { font-size: 1.2rem; margin: 0; letter-spacing: 2px; text-transform: uppercase; }
+        .attr { font-size: 0.7rem; color: #888; margin-top: 5px; }
+
+        .stats {
+            position: absolute;
+            bottom: 30px; right: 30px;
+            text-align: right;
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.3);
+        }
+
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="interface">
+        <div class="node-info">
+            <h1>PROXIMAL_GEOMETRY_V01</h1>
+            <div class="attr">Type: Shader_Material // Solver: WebGL_2.0</div>
+            <div class="attr">Attributes: P, N, uv, time</div>
+        </div>
+        <div class="stats">
+            RESOLUTION: 1920x1080<br>
+            SAMPLES: 16<br>
+            STATUS: REAL_TIME_COMPUTE
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let scene, camera, renderer, mesh;
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            camera.position.z = 3;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // 创建细分的平面几何体 (类似 Houdini Grid SOP)
+            const geometry = new THREE.PlaneGeometry(5, 5, 64, 64);
+            
+            // 材质：线框模式增强“科技感”
+            const material = new THREE.MeshBasicMaterial({
+                color: 0xff9d00,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+
+            mesh = new THREE.Mesh(geometry, material);
+            mesh.rotation.x = -Math.PI / 3;
+            scene.add(mesh);
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // 模拟 VEX 变形：根据正弦波修改顶点 Y 坐标
+            const time = Date.now() * 0.002;
+            const pos = mesh.geometry.attributes.position;
+            
+            for (let i = 0; i < pos.count; i++) {
+                let x = pos.getX(i);
+                let y = pos.getY(i);
+                
+                // 核心算法：波纹效果
+                let dist = Math.sqrt(x*x + y*y);
+                let z = Math.sin(dist * 2.0 - time) * 0.5;
+                
+                pos.setZ(i, z);
+            }
+            pos.needsUpdate = true;
+
+            mesh.rotation.z += 0.001;
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>
